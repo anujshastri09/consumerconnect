@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.get_full_name }} — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card p-4 text-center">
+        {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" class="rounded-circle mx-auto mb-3" style="width:100px;height:100px;object-fit:cover;">
+        {% else %}
+        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold mx-auto mb-3" style="width:100px;height:100px;font-size:2.5rem;">{{ profile_user.first_name|first|upper }}</div>
+        {% endif %}
+        <h4 class="fw-bold mb-0">
+          {{ profile_user.get_full_name|default:profile_user.username }}
+          {% if profile_user.is_verified %}<i class="bi bi-patch-check-fill text-success fs-5"></i>{% endif %}
+        </h4>
+        <p class="text-muted small mb-2">@{{ profile_user.username }}</p>
+        <div class="star-rating mb-2">★★★★★ <span class="text-muted small">{{ avg_rating }}/5</span></div>
+        {% if profile_user.city %}<p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>{{ profile_user.city }}, {{ profile_user.state }}</p>{% endif %}
+        {% if profile_user.bio %}<p class="text-muted small">{{ profile_user.bio }}</p>{% endif %}
+        <div class="d-flex justify-content-center gap-4 mt-2 mb-3">
+          <div><div class="fw-bold">{{ follower_count }}</div><small class="text-muted">Followers</small></div>
+          <div><div class="fw-bold">{{ following_count }}</div><small class="text-muted">Following</small></div>
+          <div><div class="fw-bold">{{ profile_user.total_listings }}</div><small class="text-muted">Listings</small></div>
+        </div>
+        {% if user.is_authenticated and user != profile_user %}
+        <div class="d-grid gap-2">
+          <a href="{% url 'accounts:toggle_follow' username=profile_user.username %}" class="btn {% if is_following %}btn-outline-secondary{% else %}btn-primary{% endif %} btn-sm">
+            <i class="bi bi-person{% if is_following %}-dash{% else %}-plus{% endif %} me-1"></i>{% if is_following %}Unfollow{% else %}Follow{% endif %}
+          </a>
+          <a href="{% url 'chat:start' username=profile_user.username %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chat-dots me-1"></i>Message</a>
+        </div>
+        {% elif user == profile_user %}
+        <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-8">
+      <h5 class="fw-bold mb-3">Active Listings</h5>
+      {% if listings %}
+      <div class="row row-cols-2 g-3 mb-4">
+        {% for listing in listings %}
+        <div class="col">
+          <div class="card listing-card h-100">
+            <a href="{{ listing.get_absolute_url }}">
+              {% if listing.primary_image %}<img src="{{ listing.primary_image.image.url }}" class="card-img-top" style="height:120px;object-fit:cover;border-radius:12px 12px 0 0;">
+              {% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="height:120px;border-radius:12px 12px 0 0;"><i class="bi bi-image text-muted"></i></div>{% endif %}
+            </a>
+            <div class="card-body p-2">
+              <p class="fw-semibold mb-0 small">{{ listing.title|truncatechars:40 }}</p>
+              <p class="price-tag mb-0" style="font-size:1rem;">₹{{ listing.price|floatformat:0 }}</p>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="text-muted">No active listings yet.</p>{% endif %}
+
+      <h5 class="fw-bold mb-3">Reviews <span class="text-muted fw-normal small">({{ reviews|length }})</span></h5>
+      {% for review in reviews %}
+      <div class="card p-3 mb-2">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <strong class="small">{{ review.reviewer.get_full_name|default:review.reviewer.username }}</strong>
+          <span class="star-rating small">{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+          <small class="text-muted ms-auto">{{ review.created_at|timesince }} ago</small>
+        </div>
+        <p class="mb-0 small text-muted">{{ review.comment }}</p>
+      </div>
+      {% empty %}<p class="text-muted small">No reviews yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

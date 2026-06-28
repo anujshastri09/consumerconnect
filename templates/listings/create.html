@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Post a Listing — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <h4 class="fw-bold mb-4"><i class="bi bi-plus-circle me-2 text-primary"></i>Post a New Listing</h4>
+      <div class="card p-4">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Title *</label>
+              {{ form.title }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Category</label>{{ form.category }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Listing Type</label>{{ form.listing_type }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Condition</label>{{ form.condition }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Price (₹) *</label>{{ form.price }}
+            </div>
+            <div class="col-md-2 d-flex align-items-end pb-1">
+              <div class="form-check">{{ form.is_negotiable }} <label class="form-check-label small">Negotiable</label></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">City</label>{{ form.city }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">State</label>{{ form.state }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Description *</label>{{ form.description }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Photos (max 5)</label>
+              {{ form.images }}
+              <div class="form-text">Upload clear photos from multiple angles.</div>
+            </div>
+          </div>
+          {% if form.errors %}
+          <div class="alert alert-danger mt-3 small">Please correct the errors above.</div>
+          {% endif %}
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4 fw-semibold">Post Listing</button>
+            <a href="{% url 'listings:home' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

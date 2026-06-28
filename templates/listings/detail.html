@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}{{ listing.title }} — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'listings:home' %}">Browse</a></li>
+      {% if listing.category %}<li class="breadcrumb-item">{{ listing.category.name }}</li>{% endif %}
+      <li class="breadcrumb-item active">{{ listing.title|truncatechars:40 }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <!-- Images -->
+    <div class="col-lg-7">
+      {% if listing.images.all %}
+      <div id="listingCarousel" class="carousel slide rounded overflow-hidden shadow-sm" data-bs-ride="carousel">
+        <div class="carousel-inner">
+          {% for img in listing.images.all %}
+          <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <img src="{{ img.image.url }}" class="d-block w-100" style="height:400px;object-fit:cover;" alt="">
+          </div>
+          {% endfor %}
+        </div>
+        {% if listing.images.count > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#listingCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#listingCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height:400px;">
+        <i class="bi bi-image text-muted" style="font-size:4rem;"></i>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Details -->
+    <div class="col-lg-5">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge badge-type tag-{{ listing.listing_type }}">{{ listing.get_listing_type_display }}</span>
+          <span class="badge bg-light text-dark">{{ listing.get_condition_display }}</span>
+          {% if listing.category %}<span class="badge bg-light text-dark">{{ listing.category.name }}</span>{% endif %}
+        </div>
+        <h2 class="fw-bold mb-1" style="font-size:1.5rem;">{{ listing.title }}</h2>
+        <p class="price-tag mb-1">₹{{ listing.price|floatformat:0 }}</p>
+        {% if listing.is_negotiable %}<small class="text-success"><i class="bi bi-check-circle me-1"></i>Price is negotiable</small>{% endif %}
+
+        <hr>
+        <p class="text-muted mb-3"><i class="bi bi-geo-alt me-1"></i>{{ listing.city }}, {{ listing.state }}</p>
+        <p class="text-muted small mb-0"><i class="bi bi-eye me-1"></i>{{ listing.views_count }} views &nbsp;·&nbsp; <i class="bi bi-clock me-1"></i>{{ listing.created_at|timesince }} ago</p>
+        <hr>
+
+        <!-- Seller Info -->
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <a href="{% url 'accounts:profile' username=listing.seller.username %}">
+            {% if listing.seller.avatar %}
+            <img src="{{ listing.seller.avatar.url }}" class="rounded-circle" style="width:52px;height:52px;object-fit:cover;">
+            {% else %}
+            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold" style="width:52px;height:52px;font-size:1.2rem;">{{ listing.seller.first_name|first|upper }}</div>
+            {% endif %}
+          </a>
+          <div>
+            <a href="{% url 'accounts:profile' username=listing.seller.username %}" class="text-decoration-none text-dark fw-semibold">
+              {{ listing.seller.get_full_name|default:listing.seller.username }}
+            </a>
+            {% if listing.seller.is_verified %}<i class="bi bi-patch-check-fill text-success ms-1"></i>{% endif %}
+            <div class="star-rating small">
+              {% with score=listing.seller.reputation_score %}
+              {% for i in "12345" %}★{% endfor %} <span class="text-muted">{{ score }}</span>
+              {% endwith %}
+            </div>
+          </div>
+        </div>
+
+        {% if user.is_authenticated and user != listing.seller %}
+        <div class="d-grid gap-2">
+          <a href="{% url 'orders:place' pk=listing.pk %}" class="btn btn-primary btn-lg"><i class="bi bi-bag me-2"></i>Buy Now</a>
+          <a href="{% url 'chat:start' username=listing.seller.username %}" class="btn btn-outline-secondary"><i class="bi bi-chat-dots me-2"></i>Message Seller</a>
+          <a href="{% url 'listings:toggle_wishlist' pk=listing.pk %}" class="btn btn-outline-{% if is_wishlisted %}danger{% else %}secondary{% endif %} btn-sm">
+            <i class="bi bi-heart{% if is_wishlisted %}-fill{% endif %} me-1"></i>{% if is_wishlisted %}Remove from{% else %}Save to{% endif %} Wishlist
+          </a>
+        </div>
+        {% elif user == listing.seller %}
+        <div class="d-grid gap-2">
+          <a href="{% url 'listings:edit' pk=listing.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit Listing</a>
+          <a href="{% url 'listings:delete' pk=listing.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Remove</a>
+        </div>
+        {% else %}
+        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary btn-lg w-100">Login to Buy</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Description -->
+  <div class="card p-4 mt-4">
+    <h5 class="fw-bold mb-3">Description</h5>
+    <p style="white-space:pre-wrap;">{{ listing.description }}</p>
+  </div>
+
+  <!-- Related Listings -->
+  {% if related %}
+  <h5 class="fw-bold mt-4 mb-3">Similar Listings</h5>
+  <div class="row row-cols-2 row-cols-md-4 g-3">
+    {% for r in related %}
+    <div class="col">
+      <div class="card listing-card h-100">
+        <a href="{{ r.get_absolute_url }}">
+          {% if r.primary_image %}
+          <img src="{{ r.primary_image.image.url }}" class="card-img-top" style="height:130px;object-fit:cover;border-radius:12px 12px 0 0;">
+          {% else %}
+          <div class="bg-light d-flex align-items-center justify-content-center" style="height:130px;border-radius:12px 12px 0 0;"><i class="bi bi-image text-muted"></i></div>
+          {% endif %}
+        </a>
+        <div class="card-body p-2">
+          <p class="mb-0 fw-semibold small">{{ r.title|truncatechars:35 }}</p>
+          <p class="mb-0 price-tag" style="font-size:1rem;">₹{{ r.price|floatformat:0 }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

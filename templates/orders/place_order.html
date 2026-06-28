@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Place Order — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card p-4">
+        <h5 class="fw-bold mb-3">Confirm Order</h5>
+        <div class="d-flex gap-3 mb-3 p-3 bg-light rounded">
+          {% if listing.primary_image %}<img src="{{ listing.primary_image.image.url }}" style="width:70px;height:60px;object-fit:cover;border-radius:8px;">{% endif %}
+          <div>
+            <p class="fw-semibold mb-0">{{ listing.title }}</p>
+            <p class="price-tag mb-0">₹{{ listing.price|floatformat:0 }}</p>
+            <small class="text-muted">Seller: {{ listing.seller.get_full_name }}</small>
+          </div>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Note to Seller (optional)</label>
+            <textarea name="note" class="form-control" rows="3" placeholder="Any special instructions or questions..."></textarea>
+          </div>
+          <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>After placing the order, connect with the seller to finalize delivery details.</div>
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary fw-semibold py-2">Place Order</button>
+            <a href="{{ listing.get_absolute_url }}" class="btn btn-outline-secondary">Go Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

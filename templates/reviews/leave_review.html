@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Leave Review — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card p-4">
+        <h5 class="fw-bold mb-1">Leave a Review</h5>
+        <p class="text-muted small mb-3">For: {{ order.seller.get_full_name }}</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Rating</label>
+            <div class="d-flex gap-2 fs-4" id="starRating" style="cursor:pointer;">
+              {% for i in "12345" %}
+              <span class="star text-muted" data-val="{{ forloop.counter }}">★</span>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="rating" id="ratingInput" value="5">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Comment</label>
+            <textarea name="comment" class="form-control" rows="4" placeholder="Describe your experience with this seller..." required></textarea>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary fw-semibold">Submit Review</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const stars = document.querySelectorAll('.star');
+  const input = document.getElementById('ratingInput');
+  function highlight(n) {
+    stars.forEach((s, i) => s.style.color = i < n ? '#F59E0B' : '#9CA3AF');
+  }
+  highlight(5);
+  stars.forEach((s, i) => {
+    s.addEventListener('click', () => { input.value = i + 1; highlight(i + 1); });
+    s.addEventListener('mouseenter', () => highlight(i + 1));
+    s.addEventListener('mouseleave', () => highlight(parseInt(input.value)));
+  });
+</script>
+{% endblock %}

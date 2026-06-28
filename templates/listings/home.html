@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Browse Listings — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-4">
+
+  <!-- Search Bar -->
+  <div class="card p-4 mb-4">
+    <form method="get">
+      <div class="row g-2">
+        <div class="col-md-4">{{ form.q }}</div>
+        <div class="col-md-2">{{ form.category }}</div>
+        <div class="col-md-2">{{ form.listing_type }}</div>
+        <div class="col-md-2">{{ form.city }}</div>
+        <div class="col-md-2">
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-search me-1"></i>Search</button>
+        </div>
+      </div>
+      <div class="row g-2 mt-1">
+        <div class="col-md-2">{{ form.min_price }}</div>
+        <div class="col-md-2">{{ form.max_price }}</div>
+        <div class="col-auto">
+          <a href="{% url 'listings:home' %}" class="btn btn-outline-secondary btn-sm">Clear filters</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row">
+    <!-- Categories Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <div class="card p-3">
+        <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:.75rem;letter-spacing:.05em;">Categories</h6>
+        <a href="{% url 'listings:home' %}" class="d-block text-decoration-none text-dark mb-1 small py-1 px-2 rounded {% if not request.GET.category %}fw-bold{% endif %}">All</a>
+        {% for cat in categories %}
+        <a href="?category={{ cat.pk }}" class="d-block text-decoration-none text-dark mb-1 small py-1 px-2 rounded">
+          <i class="bi {{ cat.icon }} me-1"></i>{{ cat.name }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Listings Grid -->
+    <div class="col-lg-10">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <p class="mb-0 text-muted small">{{ total_count }} listing{{ total_count|pluralize }} found</p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'listings:create' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus me-1"></i>Post Listing</a>
+        {% endif %}
+      </div>
+
+      {% if listings %}
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+        {% for listing in listings %}
+        <div class="col">
+          <div class="card listing-card h-100">
+            <a href="{{ listing.get_absolute_url }}" class="text-decoration-none">
+              {% if listing.primary_image %}
+              <img src="{{ listing.primary_image.image.url }}" class="card-img-top" style="height:180px;object-fit:cover;border-radius:12px 12px 0 0;" alt="{{ listing.title }}">
+              {% else %}
+              <div class="bg-light d-flex align-items-center justify-content-center" style="height:180px;border-radius:12px 12px 0 0;">
+                <i class="bi bi-image text-muted" style="font-size:2.5rem;"></i>
+              </div>
+              {% endif %}
+            </a>
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="badge badge-type tag-{{ listing.listing_type }}">{{ listing.get_listing_type_display }}</span>
+                {% if user.is_authenticated %}
+                <a href="{% url 'listings:toggle_wishlist' pk=listing.pk %}" class="text-muted"><i class="bi bi-heart{% if listing in user.wishlist.all %}-fill text-danger{% endif %}"></i></a>
+                {% endif %}
+              </div>
+              <a href="{{ listing.get_absolute_url }}" class="text-decoration-none text-dark">
+                <h6 class="card-title mb-1 fw-semibold" style="font-size:.95rem;">{{ listing.title|truncatechars:50 }}</h6>
+              </a>
+              <p class="price-tag mb-1">₹{{ listing.price|floatformat:0 }}{% if listing.is_negotiable %} <small class="text-muted fw-normal" style="font-size:.75rem;">Negotiable</small>{% endif %}</p>
+              <div class="d-flex align-items-center justify-content-between">
+                <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ listing.city }}</small>
+                <small class="text-muted"><i class="bi bi-eye me-1"></i>{{ listing.views_count }}</small>
+              </div>
+              <div class="mt-2 d-flex align-items-center gap-2">
+                {% if listing.seller.avatar %}<img src="{{ listing.seller.avatar.url }}" class="avatar-sm">
+                {% else %}<i class="bi bi-person-circle text-muted"></i>{% endif %}
+                <small class="text-muted">{{ listing.seller.get_full_name|default:listing.seller.username }}</small>
+                {% if listing.seller.is_verified %}<i class="bi bi-patch-check-fill text-success" title="Verified"></i>{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if listings.has_other_pages %}
+      <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if listings.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ listings.previous_page_number }}&{{ request.GET.urlencode }}">‹ Prev</a></li>
+          {% endif %}
+          {% for num in listings.paginator.page_range %}
+          <li class="page-item {% if listings.number == num %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}&{{ request.GET.urlencode }}">{{ num }}</a>
+          </li>
+          {% endfor %}
+          {% if listings.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ listings.next_page_number }}&{{ request.GET.urlencode }}">Next ›</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-search text-muted" style="font-size:3rem;"></i>
+        <p class="mt-3 text-muted">No listings found. <a href="{% url 'listings:home' %}">Clear filters</a></p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'listings:create' %}" class="btn btn-primary mt-2">Post the first listing!</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}My Orders — ConsumerConnect{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h4 class="fw-bold mb-4">My Orders</h4>
+  <ul class="nav nav-tabs mb-4" id="orderTabs">
+    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#purchases">Purchases ({{ purchases|length }})</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#sales">Sales ({{ sales|length }})</a></li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="purchases">
+      {% for order in purchases %}
+      <div class="card p-3 mb-2 d-flex flex-row align-items-center gap-3">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-{% if order.status == 'completed' %}success{% elif order.status == 'cancelled' %}secondary{% elif order.status == 'pending' %}warning text-dark{% else %}primary{% endif %}">{{ order.get_status_display }}</span>
+            <small class="text-muted">#{{ order.pk }}</small>
+          </div>
+          <p class="fw-semibold mb-0">{{ order.listing.title }}</p>
+          <p class="text-muted small mb-0">Seller: {{ order.seller.get_full_name }} · ₹{{ order.total_price }}</p>
+        </div>
+        <div class="text-end">
+          <small class="text-muted d-block">{{ order.created_at|date:"d M Y" }}</small>
+          <a href="{% url 'orders:detail' pk=order.pk %}" class="btn btn-sm btn-outline-primary mt-1">View</a>
+        </div>
+      </div>
+      {% empty %}<p class="text-muted">No purchases yet. <a href="{% url 'listings:home' %}">Browse listings</a></p>{% endfor %}
+    </div>
+    <div class="tab-pane fade" id="sales">
+      {% for order in sales %}
+      <div class="card p-3 mb-2 d-flex flex-row align-items-center gap-3">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-{% if order.status == 'completed' %}success{% elif order.status == 'cancelled' %}secondary{% elif order.status == 'pending' %}warning text-dark{% else %}primary{% endif %}">{{ order.get_status_display }}</span>
+          </div>
+          <p class="fw-semibold mb-0">{{ order.listing.title }}</p>
+          <p class="text-muted small mb-0">Buyer: {{ order.buyer.get_full_name }} · ₹{{ order.total_price }}</p>
+        </div>
+        <div class="text-end">
+          <small class="text-muted d-block">{{ order.created_at|date:"d M Y" }}</small>
+          <a href="{% url 'orders:detail' pk=order.pk %}" class="btn btn-sm btn-outline-primary mt-1">View</a>
+        </div>
+      </div>
+      {% empty %}<p class="text-muted">No sales yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
